@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>16 Jan exam tracker</title>
+<meta name="claude:search" content="A light-themed study tracker for an exam on 16 January 2027. Shows days remaining, a syllabus checklist in English across 14 subjects, studied and revised ticks for every topic, daily pace, a study timer, mock test log and exam day checklist. Syllabus planner, revision tracker, countdown. A LeetCode-style list of 58 high-scoring topics (Easy, Medium, Hard) with key points and a subject filter.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: sticky countdown bar on top, three tabs (Dashboard, Syllabus, Study tools), single column on phones, two columns on wide screens. Light theme only. */
+:root{
+  --bg:#f5f7fb; --surface:#ffffff; --ink:#14213d; --muted:#5b6785; --line:#e1e6f0;
+  --accent:#2447d6; --accent-soft:#e6ebff; --done:#14825a; --done-soft:#e0f4ec;
+  --rev:#b4580a; --rev-soft:#fdeedd; --warn:#c0392b;
+  --font-head:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --font-body:"Inter","Segoe UI",system-ui,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body);
+  padding-block:0 4rem;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1040px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-head);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{padding-top:1.5rem;display:grid;gap:1rem;grid-template-columns:1.2fr 1fr;align-items:stretch}
+.hero{background:var(--accent);color:#fff;border-radius:18px;padding:1.4rem 1.5rem;display:flex;flex-direction:column;gap:.35rem;min-width:0}
+.hero .eyebrow{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+.hero .days{font:800 clamp(3.6rem,12vw,5.6rem)/1 var(--font-head);font-variant-numeric:tabular-nums}
+.hero .days small{font-size:1.1rem;font-weight:600;margin-left:.4rem;opacity:.9}
+.hero .sub{opacity:.92}
+.hero .clock{margin-top:.4rem;display:flex;gap:.6rem;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.hero .clock span{background:rgba(255,255,255,.16);border-radius:8px;padding:.25rem .6rem;font-weight:600}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:.75rem;min-width:0}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:.9rem 1rem;min-width:0}
+.stat b{display:block;font:700 1.9rem/1.1 var(--font-head);font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.stat.s b{color:var(--done)} .stat.r b{color:var(--rev)}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:.5rem}
+.bar i{display:block;height:100%;background:var(--done);border-radius:99px;transition:width .3s}
+.bar.rv i{background:var(--rev)}
+nav{display:flex;gap:.4rem;margin:1.2rem 0 1rem;position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:.5rem 0;overflow-x:auto}
+nav button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:.5rem 1.1rem;font-weight:600;white-space:nowrap}
+nav button[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.panel[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:1.1rem 1.2rem;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.card h2{font-size:1.15rem;margin-bottom:.7rem}
+.muted{color:var(--muted)}
+.plan{display:grid;gap:.6rem}
+.phase{border:1px solid var(--line);border-radius:12px;padding:.7rem .9rem}
+.phase.now{border-color:var(--accent);background:var(--accent-soft)}
+.phase b{font-family:var(--font-head)}
+.phase small{display:block;color:var(--muted)}
+.pace{font-size:1.02rem}
+.pace strong{font-family:var(--font-head);font-size:1.4rem;color:var(--accent)}
+.sub-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .8rem;padding:.55rem 0;border-top:1px solid var(--line);align-items:center;width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left}
+.sub-row:first-of-type{border-top:0}
+.sub-row .nm{font-weight:600}
+.sub-row .pc{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem;text-align:right}
+.sub-row .bar{grid-column:1/-1;margin-top:.2rem}
+.toolbar{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem;align-items:center}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:.3rem .8rem;font-size:.88rem}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+details.subj{background:var(--surface);border:1px solid var(--line);border-radius:14px;margin-bottom:.7rem;overflow:hidden}
+details.subj>summary{list-style:none;cursor:pointer;padding:.9rem 1.1rem;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem .8rem;align-items:center}
+details.subj>summary::-webkit-details-marker{display:none}
+details.subj>summary h3{font-size:1.05rem}
+.tag{display:inline-block;font:600 .72rem var(--font-body);background:var(--rev-soft);color:var(--rev);border-radius:6px;padding:.1rem .45rem;margin-left:.4rem;vertical-align:middle}
+.pcs{font-size:.82rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+details.subj>summary .bar{grid-column:1/-1}
+.body{padding:0 1.1rem 1rem}
+.grp{margin-top:.8rem}
+.grp-h{display:flex;justify-content:space-between;gap:.5rem;align-items:center;font-weight:600;font-size:.9rem;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:.3rem}
+.grp-h button{border:0;background:none;color:var(--accent);font-size:.8rem;font-weight:600;padding:.2rem}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.5rem;align-items:center;padding:.4rem 0;border-bottom:1px dashed var(--line)}
+.item .t{min-width:0;overflow-wrap:anywhere}
+.item.ok .t{color:var(--muted)}
+.tog{display:flex;align-items:center;gap:.3rem;font-size:.78rem;border:1px solid var(--line);border-radius:8px;padding:.3rem .55rem;background:var(--surface);user-select:none;min-height:34px}
+.tog input{width:17px;height:17px;margin:0;accent-color:var(--done)}
+.tog.rv input{accent-color:var(--rev)}
+.tog:has(input:checked){background:var(--done-soft);border-color:var(--done)}
+.tog.rv:has(input:checked){background:var(--rev-soft);border-color:var(--rev)}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.timer{font:800 3.4rem/1 var(--font-head);font-variant-numeric:tabular-nums;margin:.3rem 0 .8rem}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:.5rem .9rem;font-weight:600}
+.btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+input[type=text],input[type=number],input[type=date],select,textarea{font:inherit;border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem;background:#fff;color:var(--ink);min-width:0;max-width:100%}
+textarea{width:100%;min-height:130px;resize:vertical}
+.kit label{display:flex;gap:.6rem;padding:.35rem 0;align-items:flex-start}
+.kit input{margin-top:.2rem;accent-color:var(--done)}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{text-align:left;padding:.35rem .3rem;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.save{font-size:.78rem;color:var(--muted);text-align:center;margin-top:1.5rem}
+.t-top{display:grid;grid-template-columns:1.3fr 1fr;gap:1rem;margin-bottom:1rem}
+.t-meter{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.7rem}
+.t-meter div{border:1px solid var(--line);border-radius:10px;padding:.5rem .7rem}
+.t-meter b{font:700 1.2rem var(--font-head);font-variant-numeric:tabular-nums}
+.d-Easy{color:var(--done)} .d-Medium{color:var(--rev)} .d-Hard{color:var(--warn)}
+.t-row{display:grid;grid-template-columns:auto minmax(0,1fr) 4.5rem;gap:.7rem;align-items:center;padding:.65rem .2rem;border-bottom:1px solid var(--line)}
+.t-row:nth-child(even){background:#fafbfe}
+.t-row .nm{font-weight:600;overflow-wrap:anywhere}
+.t-row small{display:block;color:var(--muted);font-weight:400}
+.t-row .df{font-weight:600;font-size:.85rem}
+.t-row .cnt{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.85rem}
+ details.ti>summary{list-style:none;cursor:pointer}
+details.ti>summary::-webkit-details-marker{display:none}
+details.ti ul{margin:.1rem 0 .7rem 2.3rem;padding-left:1rem;color:var(--muted)}
+details.ti[open]{background:#f7f9ff}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);background:#fff;padding:0;display:grid;place-items:center;font-size:.8rem;line-height:1;color:#fff}
+.dot[aria-pressed="true"]{background:var(--done);border-color:var(--done)}
+.prac{border:2px solid var(--accent);background:#fff;border-radius:16px;padding:1.1rem 1.2rem;margin-bottom:1rem}
+.prac h2{font-size:1.1rem}
+.opt{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:10px;padding:.6rem .8rem;margin-top:.5rem}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.opt.good{border-color:var(--done);background:var(--done-soft)}
+.opt.bad{border-color:var(--warn);background:#fdeceb}
+.verdict{margin:.7rem 0 .2rem;font-weight:600}
+.daily{border:1px dashed var(--accent);background:var(--accent-soft);border-radius:12px;padding:.8rem 1rem}
+@media(max-width:760px){
+  .t-top{grid-template-columns:1fr}
+  .t-row{grid-template-columns:auto minmax(0,1fr) auto}
+  .t-row .df,.t-row .cnt{grid-column:2}
+  .t-row .btn{grid-column:3;grid-row:1}
+}
+@media(max-width:760px){
+  .top,.grid2,.tools{grid-template-columns:1fr}
+  .item{grid-template-columns:1fr 1fr;} .item .t{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <section class="hero" aria-live="off">
+      <div class="eyebrow">Exam on Saturday, 16 January 2027</div>
+      <div class="days"><span id="dLeft">--</span><small>days left</small></div>
+      <div class="sub" id="heroSub"></div>
+      <div class="clock" id="clock"></div>
+    </section>
+    <section class="stats" aria-label="Progress summary">
+      <div class="stat s"><b id="pS">0%</b><span>Topics studied</span><div class="bar"><i id="bS"></i></div></div>
+      <div class="stat r"><b id="pR">0%</b><span>Topics revised</span><div class="bar rv"><i id="bR"></i></div></div>
+      <div class="stat"><b id="nS">0</b><span>Topics still to study</span></div>
+      <div class="stat"><b id="nR">0</b><span>Topics still to revise</span></div>
+    </section>
+  </header>
+
+  <nav role="tablist" aria-label="Sections">
+    <button role="tab" id="t-dash" aria-selected="true" data-tab="dash">Dashboard</button>
+    <button role="tab" id="t-tgt" aria-selected="false" data-tab="tgt">60% target</button>
+    <button role="tab" id="t-syl" aria-selected="false" data-tab="syl">Syllabus checklist</button>
+    <button role="tab" id="t-tools" aria-selected="false" data-tab="tools">Study tools</button>
+  </nav>
+
+  <section class="panel" id="dash">
+    <div class="grid2">
+      <div class="card">
+        <h2>Your daily pace</h2>
+        <p class="pace" id="pace"></p>
+        <p class="muted" id="paceNote"></p>
+        <h2 style="margin-top:1.2rem">Plan until exam day</h2>
+        <div class="plan" id="plan"></div>
+      </div>
+      <div class="card">
+        <h2>Progress by subject</h2>
+        <div id="subList"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="syl" hidden>
+    <div class="toolbar">
+      <span class="muted">Show:</span>
+      <button class="chip" data-f="all" aria-pressed="true">All topics</button>
+      <button class="chip" data-f="unstudied" aria-pressed="false">Not studied</button>
+      <button class="chip" data-f="unrevised" aria-pressed="false">Not revised</button>
+      <button class="chip" id="expand" aria-pressed="false">Open all</button>
+    </div>
+    <div id="sylBody"></div>
+  </section>
+
+  <section class="panel" id="tgt" hidden>
+    <div class="card" style="margin-bottom:1rem">
+      <h2>Score 60% with these topics</h2>
+      <p class="muted" style="margin:0">A shortlist of fixed-fact and formula topics where marks come fastest. Study Easy ones first, Hard ones last. Tap a topic to see its key points, and tick the circle when you have covered it.</p>
+      <div class="t-meter" id="tMeter"></div>
+      <div class="bar"><i id="tBar"></i></div>
+    </div>
+    <div class="toolbar">
+      <button class="chip" data-tf="all" aria-pressed="true">All</button>
+      <button class="chip" data-tf="Easy" aria-pressed="false">Easy</button>
+      <button class="chip" data-tf="Medium" aria-pressed="false">Medium</button>
+      <button class="chip" data-tf="Hard" aria-pressed="false">Hard</button>
+      <button class="chip" data-tf="todo" aria-pressed="false">Not done</button>
+      <label class="muted" for="tSub" style="margin-left:.4rem">Subject</label>
+      <select id="tSub"><option value="all">All subjects</option></select>
+    </div>
+    <div class="card" style="padding:.4rem 1rem" id="tgtList"></div>
+    <p class="muted" style="font-size:.85rem">Difficulty shows how quickly a topic can be learned, not how important it is. Check this list against your official syllabus and past papers.</p>
+  </section>
+
+  <section class="panel" id="tools" hidden>
+    <div class="tools">
+      <div class="card">
+        <h2>Focus timer</h2>
+        <div class="row" style="margin-bottom:.5rem">
+          <button class="chip" data-len="25" aria-pressed="true">Study 25 min</button>
+          <button class="chip" data-len="5" aria-pressed="false">Break 5 min</button>
+          <button class="chip" data-len="50" aria-pressed="false">Deep 50 min</button>
+        </div>
+        <div class="timer" id="timer">25:00</div>
+        <div class="row">
+          <button class="btn p" id="tStart">Start</button>
+          <button class="btn" id="tReset">Reset</button>
+        </div>
+        <p class="muted" id="tNote">Finished study sessions are added to today's total.</p>
+      </div>
+      <div class="card">
+        <h2>Study hours</h2>
+        <p style="margin:0 0 .4rem"><b id="hToday" style="font:700 2rem var(--font-head)">0h 0m</b> <span class="muted">today</span></p>
+        <div class="row">
+          <label for="hAdd" class="muted">Add minutes</label>
+          <input type="number" id="hAdd" min="1" max="600" value="30" style="width:5.5rem">
+          <button class="btn" id="hBtn">Add</button>
+        </div>
+        <p class="muted" id="hWeek"></p>
+      </div>
+      <div class="card">
+        <h2>Mock test log</h2>
+        <div class="row" style="margin-bottom:.6rem">
+          <label class="muted" for="mName">Test</label><input type="text" id="mName" placeholder="Mock 1" style="width:7rem">
+          <label class="muted" for="mScore">Score</label><input type="number" id="mScore" min="0" style="width:4.5rem">
+          <label class="muted" for="mMax">Out of</label><input type="number" id="mMax" min="1" value="100" style="width:4.5rem">
+          <button class="btn p" id="mBtn">Save</button>
+        </div>
+        <div class="scroll"><table><thead><tr><th>Date</th><th>Test</th><th>Score</th><th></th></tr></thead><tbody id="mRows"></tbody></table></div>
+        <p class="muted" id="mEmpty">No mock tests logged yet.</p>
+      </div>
+      <div class="card kit">
+        <h2>Exam day checklist</h2>
+        <div id="kit"></div>
+      </div>
+      <div class="card" style="grid-column:1/-1">
+        <h2>Quick notes</h2>
+        <label for="notes" class="muted">Formulas, weak areas, dates to remember</label>
+        <textarea id="notes"></textarea>
+      </div>
+    </div>
+  </section>
+
+  <p class="save" id="saveNote">Your progress is saved automatically in this browser.</p>
+</div>
+
+<script>
+const EXAM = new Date(2027, 0, 16, 0, 0, 0); // 16 Jan 2027, local time
+
+/* ---------- Syllabus (English) ---------- */
+const SUBJECTS = [
+{n:"Indian History & National Movement", tag:"Important", g:[
+ ["Ancient & Medieval History",["Important events of ancient Indian history","Ancient civilisations and historical events","History of medieval India","Major rulers and their contributions"]],
+ ["Modern Indian History",["Important events of the 18th and 19th centuries","Social reform movements of the 19th century","Religious reform movements of the 19th century","Social and religious movements of the 20th century"]],
+ ["Indian National Movement",["Revolt of 1857: causes and consequences","Phases of the Indian freedom struggle","Major national movements","Non-Cooperation Movement","Civil Disobedience Movement","Quit India Movement","Major freedom fighters and their contributions","Freedom fighters from different states"]],
+ ["Post-Independence India",["Nation building after independence","The Nehru era","National integration","Reorganisation of states","Institution building","Development of science and technology"]]]},
+{n:"Rajasthan History, Art & Culture", tag:"Very important", g:[
+ ["Ancient civilisations and archaeological sites",["Kalibangan civilisation","Ahar civilisation","Ganeshwar civilisation","Balathal civilisation","Bairath civilisation","Other important archaeological sites"]],
+ ["Political history of Rajasthan",["Major historical events of Rajasthan","Major dynasties","Major rulers and their reigns","Administrative system","Revenue system","Unification of Rajasthan"]],
+ ["Architecture and monuments",["Major forts of Rajasthan","Palaces and havelis","Chhatris and memorials","Temple architecture","Major schools of painting","Handicrafts and art forms"]],
+ ["Literature and language",["Major works of Rajasthani literature","Major writers","Rajasthani dialects","Regional languages"]],
+ ["Folk culture",["Major fairs","Major festivals","Folk music","Folk dances","Folk theatre","Costumes and jewellery","Customs and traditions"]],
+ ["Religious and cultural heritage",["Religious movements of Rajasthan","Major saints","Folk deities","Major historical and religious places"]]]},
+{n:"Indian Geography", tag:"", g:[
+ ["Physical geography",["Mountains and mountain ranges","Plateaus","Plains","Deserts","Physical structure of India"]],
+ ["Climate and monsoon",["Climate of India","Monsoon system","Rainfall distribution","Seasons"]],
+ ["Rivers and water resources",["Major rivers","River systems","Major dams","Major lakes","Oceans and seas"]],
+ ["Natural resources",["Wildlife","National parks and sanctuaries","Major crops: wheat, rice, cotton, sugarcane","Tea and coffee production","Major minerals: iron, manganese, bauxite, mica","Conventional energy resources","Non-conventional energy resources"]],
+ ["Economic and human geography",["Major industries","Industrial regions","National highways","Means of transport","Trade","Population growth","Population density","Literacy rate","Sex ratio"]],
+ ["Environment and disasters",["Disaster management","Climate change"]]]},
+{n:"Rajasthan Geography", tag:"Very important", g:[
+ ["Physical structure",["Geological structure","Physical divisions","Aravalli range","Western desert","Eastern plains","South-eastern plateau"]],
+ ["Climate",["Climatic conditions of Rajasthan","Climatic regions","Temperature and rainfall distribution"]],
+ ["Water resources",["Drainage system","Major rivers","Major lakes","Ponds and dams","Water conservation methods","Irrigation projects"]],
+ ["Natural resources",["Natural vegetation","Wildlife","National parks and sanctuaries","Types of soil"]],
+ ["Agriculture and population",["Major rabi crops","Major kharif crops","Population distribution and growth","Population density","Literacy and sex ratio","Urbanisation","Major tribes"]],
+ ["Minerals and energy",["Metallic minerals","Non-metallic minerals","Renewable energy","Non-renewable energy"]],
+ ["Other",["Rajasthan tourism","National highways","Rail transport","Air transport"]]]},
+{n:"Indian Polity", tag:"Very important", g:[
+ ["Constitution",["Constituent Assembly","Role of Dr. B.R. Ambedkar in framing the Constitution","Nature and features of the Indian Constitution","Preamble of the Constitution","Fundamental Rights","Directive Principles of State Policy (DPSP)","Federal structure","Constitutional amendments","Emergency provisions","Public Interest Litigation (PIL)"]],
+ ["Union government",["President","Prime Minister","Council of Ministers","Parliament: Lok Sabha and Rajya Sabha","Supreme Court"]],
+ ["National institutions and commissions",["Election Commission","CAG (Comptroller and Auditor General)","Finance Commission","Lokpal","National Human Rights Commission","NITI Aayog","Central Information Commission"]],
+ ["Political system of Rajasthan",["Governor","Chief Minister","State Council of Ministers","Rajasthan Legislative Assembly","Rajasthan High Court","Rajasthan Public Service Commission (RPSC)","District administration","State Human Rights Commission","Lokayukta","State Election Commission","State Finance Commission","State Information Commission","Local self-government","Panchayati Raj system"]]]},
+{n:"Indian Economy", tag:"", g:[
+ ["Economy topics",["Budget making","Banking system","Public finance","Goods and Services Tax (GST)","National income","Economic growth","Economic development","Fiscal policy","Monetary policy","Subsidies","Public Distribution System (PDS)","E-commerce","Key sectors: agriculture, industry, services and trade","Agriculture sector: present status and problems","Industrial sector: present status and problems","Services sector and trade","Green Revolution","White Revolution","Blue Revolution","Five-Year Plans","Planning system","Economic problems of poverty and unemployment","Economic reforms","Liberalisation","Government economic initiatives"]]]},
+{n:"Rajasthan Economy", tag:"Very important", g:[
+ ["Agriculture and irrigation",["Food crops","Commercial crops","Irrigation projects","River valley projects","Wasteland development projects","Drought-prone area development projects"]],
+ ["Industry and trade",["Development of industries in Rajasthan","Major industries and their locations","Agro-based industries","Mineral-based industries","Small-scale industries","Cottage industries","Village industries","Major export items","Rajasthani handicrafts"]],
+ ["Social and economic problems",["Poverty: concept and types","Causes of poverty and solutions","Unemployment: types and causes","Solutions to unemployment","Flagship schemes","Social justice and empowerment","Provisions for weaker sections"]],
+ ["Government schemes and institutions",["Welfare schemes and Acts","Development institutions","Cooperative movement","Small enterprises","Financial institutions","Role of Panchayati Raj in rural development","MGNREGA","VB-G RAM G"]]]},
+{n:"Science & Technology", tag:"", g:[
+ ["Physics",["Physical changes","Electric current","Heat","Work","Energy"]],
+ ["Chemistry",["Chemical changes","Acids","Alkalis (bases)","Salts"]],
+ ["Biology and health",["Diet and nutrition","Blood groups","Rh factor","Communicable diseases","Non-communicable diseases","Zoonotic diseases"]],
+ ["Environment",["Environmental changes","Ecological changes","Their effects","Biodiversity","Conservation of natural resources","Sustainable development","Economic importance of animals","Economic importance of plants"]],
+ ["Rajasthan special science",["Agricultural science","Horticulture","Forestry","Animal husbandry","Development of science and technology in Rajasthan"]],
+ ["Technology",["Information and communication technology","Defence technology","Space technology","Satellites"]]]},
+{n:"Reasoning & Mathematics", tag:"Daily practice", g:[
+ ["A. Logical reasoning",["Blood relations","Number series","Alphabet series","Clock","Calendar","Mental ability","Analytical ability"]],
+ ["B. Number system and algebra",["Squares of whole numbers","Square roots","Cube roots","Factorisation","Quadratic equations","Logarithms","LCM","HCF"]],
+ ["C. Arithmetic",["Average","Profit and loss","Percentage","Simple interest","Compound interest","Ratio and proportion","Time and work","Time, speed and distance"]],
+ ["D. Geometry and mensuration",["Angles","Lines","Simple linear figures","Congruence of triangles","Area of a triangle","Area of a circle","Ellipse","Rectangle","Surface area of a sphere","Surface area of a cylinder","Volume of a sphere","Volume of a cylinder","Volume of a cube","Volume of a cone"]],
+ ["E. Trigonometry and statistics",["Trigonometric ratios","Height and distance","Mean","Median","Mode","Graphical representation of data","Bar graph","Pie chart","Line graph"]]]},
+{n:"Current Affairs & Civic Duties", tag:"", g:[
+ ["Current affairs",["Rajasthan current events","National events","International events","Political events","Economic events","Social and cultural events","Science and technology","Geography and environment","Sports","Famous personalities","State-level government schemes","National government schemes and policies"]],
+ ["Civic duties",["Fundamental Duties","Moral values","Rajasthan Public Examination Act 2022","Major provisions of the Act"]]]},
+{n:"Public Health", tag:"", g:[
+ ["Health topics",["First aid","CPR (Cardiopulmonary Resuscitation)","Types of substance abuse","Ways to prevent substance abuse","Physical fitness of youth","Mental fitness of youth","Health risks of social media addiction","Ways to prevent social media addiction"]]]},
+{n:"Computer Knowledge", tag:"", g:[
+ ["Computer topics",["Features of computers","Uses of computers","Operating system","Internet","E-mail","Computer organisation","RAM and ROM","File system","Input devices","Output devices","MS Word","MS Excel / spreadsheet","MS PowerPoint","Cyber security","E-services","Artificial Intelligence (AI)"]]]},
+{n:"General English", tag:"", g:[
+ ["Grammar",["Articles and determiners","Tenses","Sequence of tenses","Active and passive voice","Direct and indirect narration","Prepositions"]],
+ ["Translation and vocabulary",["English to Hindi translation","Hindi to English translation","Synonyms","Antonyms","Reading comprehension","Official and technical vocabulary","Idioms and phrases","One-word substitution"]],
+ ["Letter writing",["Official letters","Demi-official letters","Informal letters","Letter structure"]]]},
+{n:"General Hindi", tag:"", g:[
+ ["Grammar",["Noun","Pronoun","Adjective","Verb","Adverb","Case (karak)","Indeclinable words (avyay)","Sandhi and sandhi separation","Samas and its types","Samas analysis","Prefixes","Suffixes"]],
+ ["Vocabulary and usage",["Antonyms","Synonyms","Words with multiple meanings","Punctuation marks","Technical terminology","Correct spelling","Correct sentences","One word for a phrase","Idioms and proverbs"]],
+ ["Official Hindi",["Constitutional status of Hindi as official language","Official letters","Office orders","Circulars","Notifications","Demi-official letters","Tenders","Press releases"]]]}
+];
+
+/* ---------- Build ids ---------- */
+const ITEMS = []; // {id, s, g, i}
+SUBJECTS.forEach((s,si)=>s.g.forEach((g,gi)=>g[1].forEach((t,ii)=>ITEMS.push({id:si+"-"+gi+"-"+ii,s:si,g:gi,t}))));
+const TOTAL = ITEMS.length;
+
+const KIT = ["Admit card (printed copy)","Photo ID card","2 passport-size photos","Black / blue ball pens (2 extra)","Transparent water bottle","Check the exam centre location a day before","Plan travel and reach 1 hour early","Watch (analogue, if allowed)","Sleep at least 7 hours the night before","Light breakfast on exam morning"];
+
+/* ---------- State ---------- */
+const KEY = "exam-tracker-16jan-v1";
+let S = {s:{},r:{},t:{},q:{},hours:{},mocks:[],kit:{},notes:"",updated:0};
+try{ const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(S,JSON.parse(raw)); }catch(e){}
+let dbDoc=null, saveT=null;
+function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  clearTimeout(saveT);
+  saveT=setTimeout(async()=>{
+    if(!dbDoc) return;
+    try{ await dbDoc.set({json:JSON.stringify(S),updated:S.updated}); setNote("Saved to your account and this browser."); }catch(e){}
+  },900);
+}
+function setNote(t){document.getElementById("saveNote").textContent=t;}
+async function initDb(){
+  try{
+    if(!window.claude||!window.claude.use) return;
+    const [user,db]=await Promise.all([window.claude.use("user"),window.claude.use("db")]);
+    if(!user||!db) return;
+    const id=await user.id();
+    const ref=db.doc("data/users/"+id+"/tracker");
+    const snap=await ref.get();
+    if(snap.exists){
+      const d=snap.data();
+      if(d&&d.json&&d.updated>(S.updated||0)){ try{ S=Object.assign({s:{},r:{},t:{},q:{},hours:{},mocks:[],kit:{},notes:""},JSON.parse(d.json)); S.updated=d.updated; localStorage.setItem(KEY,JSON.stringify(S)); renderAll(); }catch(e){} }
+    }
+    dbDoc=ref;
+    setNote("Progress syncs to your account and is also saved in this browser.");
+  }catch(e){}
+}
+
+/* ---------- Helpers ---------- */
+const $=id=>document.getElementById(id);
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+function counts(si){
+  let n=0,s=0,r=0;
+  ITEMS.forEach(it=>{ if(si!=null&&it.s!==si) return; n++; if(S.s[it.id])s++; if(S.r[it.id])r++; });
+  return {n,s,r};
+}
+function daysLeft(){
+  const now=new Date(); const a=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  return Math.round((EXAM-a)/86400000);
+}
+function el(tag,cls,text){const e=document.createElement(tag); if(cls)e.className=cls; if(text!=null)e.textContent=text; return e;}
+
+/* ---------- Header ---------- */
+function renderHead(){
+  const d=daysLeft(), c=counts();
+  $("dLeft").textContent=Math.max(d,0);
+  $("heroSub").textContent = d>1 ? Math.floor(d/7)+" weeks and "+(d%7)+" days to go. Keep going, one topic at a time." : d===1 ? "Exam is tomorrow. Revise lightly and rest well." : d===0 ? "Exam day. Best of luck!" : "The exam date has passed.";
+  $("pS").textContent=pct(c.s,c.n)+"%"; $("pR").textContent=pct(c.r,c.n)+"%";
+  $("bS").style.width=pct(c.s,c.n)+"%"; $("bR").style.width=pct(c.r,c.n)+"%";
+  $("nS").textContent=c.n-c.s; $("nR").textContent=c.n-c.r;
+}
+function tick(){
+  const ms=EXAM-new Date(); if(ms<=0){$("clock").textContent="";return;}
+  const h=Math.floor(ms/3600000)%24, m=Math.floor(ms/60000)%60, s=Math.floor(ms/1000)%60;
+  const box=$("clock"); box.textContent="";
+  [[daysLeft(),"d"],[h,"h"],[m,"m"],[s,"s"]].forEach(x=>box.appendChild(el("span",null,String(x[0]).padStart(2,"0")+x[1])));
+}
+
+/* ---------- Dashboard ---------- */
+function renderDash(){
+  const d=daysLeft(), c=counts();
+  // phases
+  const learnEnd=new Date(2027,0,1), revEnd=new Date(2027,0,12), lastEnd=new Date(2027,0,15);
+  const now=new Date(); const t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const dl=Math.max(Math.round((learnEnd-t0)/86400000)+1,0);
+  const learnDays=Math.max(dl,1);
+  const toStudy=c.n-c.s, toRev=c.n-c.r;
+  const perDay=Math.ceil(toStudy/learnDays);
+  const pace=$("pace"); pace.textContent="";
+  if(toStudy===0){ pace.append("All topics studied. Now focus on revision: "); const b=el("strong",null,Math.ceil(toRev/Math.max(Math.round((revEnd-t0)/86400000)+1,1))+" topics a day"); pace.appendChild(b); }
+  else { pace.append("Study "); pace.appendChild(el("strong",null,perDay+" new topics a day")); pace.append(" to finish the syllabus by 1 January."); }
+  $("paceNote").textContent = toStudy+" topics left to study, "+toRev+" left to revise. "+(d>0?d+" days remain in total.":"");
+  const phases=[
+    ["Learn the full syllabus","Now to 1 January","Tick 'Studied' on every topic. Start with the Very important subjects.",t0<=learnEnd],
+    ["Revision round","2 to 12 January","Go through every topic again and tick 'Revised'. Take mock tests.",t0>learnEnd&&t0<=revEnd],
+    ["Final polish","13 to 15 January","Weak topics, formulas, current affairs and short notes only. Sleep well.",t0>revEnd&&t0<=lastEnd],
+    ["Exam day","16 January","Carry the admit card and ID. Stay calm.",t0>lastEnd]
+  ];
+  const plan=$("plan"); plan.textContent="";
+  phases.forEach(p=>{const box=el("div","phase"+(p[3]?" now":"")); const b=el("b",null,p[0]+(p[3]?"  (current)":"")); box.appendChild(b); box.appendChild(el("small",null,p[1])); box.appendChild(el("span",null,p[2])); plan.appendChild(box);});
+  const list=$("subList"); list.textContent="";
+  SUBJECTS.forEach((s,si)=>{
+    const k=counts(si);
+    const row=el("button","sub-row"); row.type="button";
+    const nm=el("span","nm",s.n); if(s.tag){nm.appendChild(el("span","tag",s.tag));}
+    row.appendChild(nm);
+    row.appendChild(el("span","pc","Studied "+k.s+"/"+k.n+" · Revised "+k.r));
+    const bar=el("div","bar"); const i=el("i"); i.style.width=pct(k.s,k.n)+"%"; bar.appendChild(i); row.appendChild(bar);
+    row.addEventListener("click",()=>{ openTab("syl"); const d=document.getElementById("subj-"+si); if(d){d.open=true; d.scrollIntoView({behavior:"smooth",block:"start"});} });
+    list.appendChild(row);
+  });
+}
+
+/* ---------- Syllabus ---------- */
+let filter="all", openAll=false;
+const openSet=new Set();
+function renderSyl(){
+  const root=$("sylBody"); root.textContent="";
+  SUBJECTS.forEach((s,si)=>{
+    const k=counts(si);
+    const det=el("details","subj"); det.id="subj-"+si;
+    det.open=openAll||openSet.has(si);
+    det.addEventListener("toggle",()=>{ if(det.open)openSet.add(si); else openSet.delete(si); });
+    const sum=el("summary");
+    const h=el("h3",null,(si+1)+". "+s.n); if(s.tag)h.appendChild(el("span","tag",s.tag));
+    sum.appendChild(h);
+    sum.appendChild(el("span","pcs","Studied "+k.s+"/"+k.n+" · Revised "+k.r+"/"+k.n));
+    const bar=el("div","bar"); const i=el("i"); i.style.width=pct(k.s,k.n)+"%"; bar.appendChild(i); sum.appendChild(bar);
+    det.appendChild(sum);
+    const body=el("div","body");
+    s.g.forEach((g,gi)=>{
+      const rows=ITEMS.filter(it=>it.s===si&&it.g===gi).filter(it=> filter==="all" || (filter==="unstudied"&&!S.s[it.id]) || (filter==="unrevised"&&!S.r[it.id]));
+      if(!rows.length) return;
+      const grp=el("div","grp");
+      const gh=el("div","grp-h"); gh.appendChild(el("span",null,g[0]));
+      const all=el("button",null,"Mark group studied"); all.type="button";
+      all.addEventListener("click",()=>{ ITEMS.filter(it=>it.s===si&&it.g===gi).forEach(it=>S.s[it.id]=1); save(); renderAll(); });
+      gh.appendChild(all); grp.appendChild(gh);
+      rows.forEach(it=>{
+        const row=el("div","item"+(S.s[it.id]&&S.r[it.id]?" ok":""));
+        row.appendChild(el("span","t",it.t));
+        row.appendChild(mkTog(it.id,"s","Studied",""));
+        row.appendChild(mkTog(it.id,"r","Revised","rv"));
+        grp.appendChild(row);
+      });
+      body.appendChild(grp);
+    });
+    if(!body.children.length) body.appendChild(el("p","muted","Nothing to show for this filter."));
+    det.appendChild(body); root.appendChild(det);
+  });
+}
+function mkTog(id,key,label,cls){
+  const lab=el("label","tog "+cls); const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!S[key][id];
+  cb.addEventListener("change",()=>{ if(cb.checked)S[key][id]=1; else delete S[key][id]; save(); renderAll(); });
+  lab.appendChild(cb); lab.appendChild(document.createTextNode(label)); return lab;
+}
+
+/* ---------- Tools ---------- */
+function fmt(min){return Math.floor(min/60)+"h "+(min%60)+"m";}
+function renderHours(){
+  $("hToday").textContent=fmt(S.hours[today()]||0);
+  let w=0; const n=new Date();
+  for(let i=0;i<7;i++){const d=new Date(n.getFullYear(),n.getMonth(),n.getDate()-i); const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); w+=S.hours[k]||0;}
+  $("hWeek").textContent="Last 7 days: "+fmt(w);
+}
+function addMinutes(m){S.hours[today()]=(S.hours[today()]||0)+m; save(); renderHours();}
+function renderMocks(){
+  const tb=$("mRows"); tb.textContent="";
+  S.mocks.forEach((m,i)=>{
+    const tr=document.createElement("tr");
+    [m.date,m.name,m.score+"/"+m.max+" ("+pct(m.score,m.max)+"%)"].forEach(t=>{const td=document.createElement("td"); td.textContent=t; tr.appendChild(td);});
+    const td=document.createElement("td"); const b=el("button","btn","Delete"); b.type="button"; b.addEventListener("click",()=>{S.mocks.splice(i,1);save();renderMocks();}); td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+  });
+  $("mEmpty").hidden=S.mocks.length>0;
+}
+function renderKit(){
+  const k=$("kit"); k.textContent="";
+  KIT.forEach((t,i)=>{
+    const lab=document.createElement("label"); const cb=document.createElement("input"); cb.type="checkbox"; cb.checked=!!S.kit[i];
+    cb.addEventListener("change",()=>{ if(cb.checked)S.kit[i]=1; else delete S.kit[i]; save(); });
+    lab.appendChild(cb); lab.appendChild(el("span",null,t)); k.appendChild(lab);
+  });
+}
+/* timer */
+let tLen=25, tLeft=25*60, tId=null;
+function drawTimer(){ $("timer").textContent=String(Math.floor(tLeft/60)).padStart(2,"0")+":"+String(tLeft%60).padStart(2,"0"); }
+function stopTimer(){clearInterval(tId);tId=null;$("tStart").textContent="Start";}
+$("tStart").addEventListener("click",()=>{
+  if(tId){stopTimer();return;}
+  $("tStart").textContent="Pause";
+  tId=setInterval(()=>{
+    tLeft--; drawTimer();
+    if(tLeft<=0){ stopTimer(); if(tLen>=25){addMinutes(tLen); $("tNote").textContent="Session done. "+tLen+" minutes added to today.";} else $("tNote").textContent="Break over. Start the next session."; tLeft=tLen*60; drawTimer(); }
+  },1000);
+});
+$("tReset").addEventListener("click",()=>{stopTimer();tLeft=tLen*60;drawTimer();});
+document.querySelectorAll("[data-len]").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("[data-len]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  stopTimer(); tLen=+b.dataset.len; tLeft=tLen*60; drawTimer();
+}));
+$("hBtn").addEventListener("click",()=>{const v=parseInt($("hAdd").value,10); if(v>0)addMinutes(v);});
+$("mBtn").addEventListener("click",()=>{
+  const sc=parseFloat($("mScore").value), mx=parseFloat($("mMax").value);
+  if(isNaN(sc)||!(mx>0))return;
+  S.mocks.push({date:today(),name:$("mName").value.trim()||("Mock "+(S.mocks.length+1)),score:sc,max:mx});
+  $("mName").value="";$("mScore").value=""; save(); renderMocks();
+});
+$("notes").addEventListener("input",e=>{S.notes=e.target.value; save();});
+
+/* ---------- 60% target topics ---------- */
+const TG=[
+["Rajasthan History & Culture","Easy","Unification of Rajasthan",["Stages from 1948 to 1956 with dates","States merged in each stage","Key leaders and capitals"]],
+["Rajasthan History & Culture","Easy","Ancient sites of Rajasthan",["Kalibangan, Ahar, Ganeshwar, Balathal, Bairath","River and district of each site","What was found at each site"]],
+["Rajasthan History & Culture","Medium","Major dynasties and rulers",["Chauhans, Sisodias, Rathores, Kachwahas","Famous rulers and their reigns","Important battles"]],
+["Rajasthan History & Culture","Medium","Forts, palaces and monuments",["Major forts with district","Palaces, havelis and chhatris","Temple architecture"]],
+["Rajasthan History & Culture","Easy","Fairs and festivals",["Major fairs with district and month","Major festivals","Customs and traditions"]],
+["Rajasthan History & Culture","Easy","Folk deities and saints",["Major folk deities and their places","Saints and their sects","Religious movements of Rajasthan"]],
+["Rajasthan History & Culture","Medium","Folk music, dance and theatre",["Dances by region and community","Folk instruments","Folk theatre forms","Costumes and jewellery"]],
+["Rajasthan History & Culture","Medium","Painting schools and handicrafts",["Main schools of painting","Famous artists","Major handicrafts and their places"]],
+["Rajasthan History & Culture","Medium","Rajasthani literature and dialects",["Major works and authors","Dialects and their regions","Regional languages"]],
+["Rajasthan Geography","Easy","Physical divisions of Rajasthan",["Four physical regions","Aravalli range and peaks","Western desert, eastern plains, south-eastern plateau"]],
+["Rajasthan Geography","Easy","Rivers and lakes",["Major rivers and where they flow","Major lakes: fresh water and saline","Dams, ponds and water conservation methods"]],
+["Rajasthan Geography","Easy","National parks and sanctuaries",["Tiger reserves and national parks with district","Major sanctuaries","Wildlife and vegetation"]],
+["Rajasthan Geography","Medium","Climate, soil and crops",["Climatic regions","Types of soil","Main rabi and kharif crops"]],
+["Rajasthan Geography","Medium","Minerals and energy",["Major minerals and the districts that produce them","Renewable energy: solar and wind","Non-renewable energy"]],
+["Rajasthan Geography","Medium","Population, tribes and transport",["Population density, literacy and sex ratio","Major tribes","National highways, rail and air transport"]],
+["Rajasthan Economy","Medium","Irrigation and river valley projects",["Major canal and dam projects","Food and commercial crops","Drought and wasteland projects"]],
+["Rajasthan Economy","Medium","Industries and exports",["Major industries and places","Agro-based and mineral-based industries","Handicraft and export items"]],
+["Rajasthan Economy","Medium","State schemes and institutions",["Flagship schemes","MGNREGA and VB-G RAM G","Cooperatives and development institutions"]],
+["Indian Polity","Easy","Preamble and Fundamental Rights",["Words of the Preamble and when each was added","Articles 12 to 35","Right to Education and Right to Equality"]],
+["Indian Polity","Medium","DPSP, duties and amendments",["Directive Principles: source and Part","Fundamental Duties","Important amendments and emergency provisions"]],
+["Indian Polity","Medium","President, PM, Parliament and courts",["Election, powers and terms","Lok Sabha and Rajya Sabha basics","Supreme Court and PIL"]],
+["Indian Polity","Medium","Constitutional bodies and commissions",["Election Commission, CAG, Finance Commission","NITI Aayog, Lokpal, NHRC","Information Commission"]],
+["Indian Polity","Easy","Panchayati Raj and local government",["73rd and 74th Amendments","Three-tier structure","Rajasthan and Panchayati Raj"]],
+["Indian Polity","Medium","Rajasthan political system",["Governor, Chief Minister, Council of Ministers","Assembly and High Court","RPSC, Lokayukta, State commissions"]],
+["Indian History","Easy","Freedom movement",["Revolt of 1857","Gandhian movements: Non-Cooperation, Civil Disobedience, Quit India","Key freedom fighters and their states"]],
+["Indian History","Medium","Social and religious reform",["Major reformers and their organisations","19th and 20th century movements"]],
+["Indian History","Medium","Ancient and medieval basics",["Ancient civilisations","Major empires and rulers","Medieval India"]],
+["Indian History","Easy","Post-independence India",["Nation building and integration","Reorganisation of states","Nehru era and institutions"]],
+["Indian Geography","Medium","Rivers, mountains, plateaus and plains",["Major rivers and river systems","Mountain ranges and plateaus","Desert and plains"]],
+["Indian Geography","Medium","Climate and monsoon",["Seasons","Monsoon system","Rainfall distribution"]],
+["Indian Geography","Easy","Parks, wildlife and crops",["National parks and sanctuaries","Major crops and where they grow","Tea and coffee"]],
+["Indian Geography","Medium","Minerals, industries and population",["Major minerals and states","Industrial regions","Census facts and highways"]],
+["Indian Economy","Easy","GST, budget and banking",["GST basics","Budget making","Banking system and RBI"]],
+["Indian Economy","Medium","Fiscal and monetary policy, planning",["Fiscal and monetary policy","Five-Year Plans and NITI Aayog","National income and growth"]],
+["Indian Economy","Medium","Revolutions, poverty and reforms",["Green, White and Blue Revolution","Poverty and unemployment","Economic reforms and liberalisation","PDS and subsidies"]],
+["Science & Technology","Easy","Blood groups, Rh factor and nutrition",["Blood groups and Rh factor","Vitamins and deficiency diseases","Diet and nutrition"]],
+["Science & Technology","Easy","Diseases",["Communicable diseases","Non-communicable diseases","Zoonotic diseases"]],
+["Science & Technology","Medium","Physics and chemistry basics",["Heat, electric current, work and energy","Acids, bases and salts","Physical and chemical changes"]],
+["Science & Technology","Medium","Environment and biodiversity",["Biodiversity and conservation","Sustainable development","Economic importance of plants and animals"]],
+["Science & Technology","Medium","Space, defence and ICT",["Satellites and space technology","Defence technology","Information and communication technology"]],
+["Reasoning & Maths","Easy","Series, clock, calendar and blood relation",["Number and alphabet series","Clock and calendar","Blood relations"]],
+["Reasoning & Maths","Easy","Percentage, average, profit and loss, ratio",["Percentage","Average","Profit and loss","Ratio and proportion"]],
+["Reasoning & Maths","Medium","Interest, time and work, speed",["Simple and compound interest","Time and work","Time, speed and distance"]],
+["Reasoning & Maths","Medium","Number system and algebra",["LCM and HCF","Squares, roots and cube roots","Factorisation and quadratic equations"]],
+["Reasoning & Maths","Medium","Statistics and graphs",["Mean, median and mode","Bar graph, pie chart and line graph"]],
+["Reasoning & Maths","Hard","Geometry and mensuration",["Angles, lines and triangles","Area and volume formulas","Circle, sphere, cylinder, cone"]],
+["Reasoning & Maths","Hard","Trigonometry and height and distance",["Trigonometric ratios","Height and distance problems"]],
+["Current Affairs & Civic Duties","Medium","Current affairs, last 6 months",["Rajasthan, national and international events","Government schemes and policies","Awards, sports and appointments"]],
+["Current Affairs & Civic Duties","Easy","Civic duties and Public Examination Act",["Fundamental Duties","Moral values","Rajasthan Public Examination Act 2022"]],
+["Public Health","Easy","First aid, CPR and public health",["First aid and CPR steps","Substance abuse and prevention","Youth fitness and social media addiction"]],
+["Computer Knowledge","Easy","Computer fundamentals",["Features, RAM and ROM","Input and output devices","MS Word, Excel, PowerPoint"]],
+["Computer Knowledge","Medium","Internet, cyber security and AI",["Internet and e-mail","Cyber security and e-services","Artificial Intelligence basics"]],
+["General English","Easy","English grammar",["Articles and determiners","Tenses and sequence of tenses","Voice, narration and prepositions"]],
+["General English","Medium","English vocabulary and translation",["Synonyms and antonyms","One-word substitution, idioms and phrases","Hindi and English translation"]],
+["General English","Medium","Letter writing and comprehension",["Official, demi-official and informal letters","Reading comprehension"]],
+["General Hindi","Easy","Hindi vocabulary",["Synonyms, antonyms and words with many meanings","Idioms and proverbs","One word for a phrase"]],
+["General Hindi","Medium","Hindi grammar",["Sandhi and samas","Prefixes and suffixes","Noun, pronoun, adjective, verb and karak"]],
+["General Hindi","Medium","Official Hindi and correct usage",["Official letters, orders and circulars","Notifications, tenders and press releases","Spelling and sentence correction"]]
+];
+TG.forEach((t,i)=>t.id="t"+i);
+let tf="all", tsub="all";
+const tSel=document.getElementById("tSub");
+[...new Set(TG.map(t=>t[0]))].forEach(n=>{const o=document.createElement("option");o.value=n;o.textContent=n;tSel.appendChild(o);});
+tSel.addEventListener("change",()=>{tsub=tSel.value;renderTgt();});
+function renderTgt(){
+  const meter=$("tMeter"); meter.textContent="";
+  let solved=0;
+  ["Easy","Medium","Hard"].forEach(d=>{const l=TG.filter(t=>t[1]===d); const s=l.filter(t=>S.t[t.id]).length; solved+=s;
+    const box=document.createElement("div"); box.appendChild(el("b","d-"+d,s+"/"+l.length)); box.appendChild(el("span","muted"," "+d)); meter.appendChild(box);});
+  $("tBar").style.width=pct(solved,TG.length)+"%";
+  const list=$("tgtList"); list.textContent="";
+  TG.forEach((t,ix)=>{
+    if(["Easy","Medium","Hard"].includes(tf)&&t[1]!==tf) return;
+    if(tf==="todo"&&S.t[t.id]) return;
+    if(tsub!=="all"&&t[0]!==tsub) return;
+    const det=el("details","ti"); const sum=el("summary","t-row");
+    const done=!!S.t[t.id];
+    const dot=el("button","dot",done?"✓":""); dot.type="button"; dot.setAttribute("aria-pressed",done); dot.setAttribute("aria-label","Mark "+t[2]+" done");
+    dot.addEventListener("click",e=>{e.preventDefault(); e.stopPropagation(); if(S.t[t.id])delete S.t[t.id]; else S.t[t.id]=1; save(); renderTgt();});
+    sum.appendChild(dot);
+    const nm=el("div","nm",(ix+1)+". "+t[2]); nm.appendChild(el("small",null,t[0])); sum.appendChild(nm);
+    sum.appendChild(el("span","df d-"+t[1],t[1]));
+    det.appendChild(sum);
+    const ul=el("ul"); t[3].forEach(p=>ul.appendChild(el("li",null,p))); det.appendChild(ul);
+    list.appendChild(det);
+  });
+  if(!list.children.length) list.appendChild(el("p","muted","Nothing here."));
+}
+document.querySelectorAll("[data-tf]").forEach(b=>b.addEventListener("click",()=>{
+  tf=b.dataset.tf; document.querySelectorAll("[data-tf]").forEach(x=>x.setAttribute("aria-pressed",x===b)); renderTgt();
+}));
+
+/* ---------- Tabs / filters ---------- */
+function openTab(name){
+  document.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===name));
+  ["dash","tgt","syl","tools"].forEach(id=>$(id).hidden=(id!==name));
+  try{localStorage.setItem(KEY+"-tab",name);}catch(e){}
+}
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>openTab(b.dataset.tab)));
+document.querySelectorAll("[data-f]").forEach(b=>b.addEventListener("click",()=>{
+  filter=b.dataset.f; document.querySelectorAll("[data-f]").forEach(x=>x.setAttribute("aria-pressed",x===b)); renderSyl();
+}));
+$("expand").addEventListener("click",()=>{openAll=!openAll; $("expand").setAttribute("aria-pressed",openAll); $("expand").textContent=openAll?"Close all":"Open all"; renderSyl();});
+
+function renderAll(){renderHead();renderDash();renderTgt();renderSyl();renderHours();renderMocks();renderKit();$("notes").value=S.notes||"";}
+renderAll(); drawTimer(); tick(); setInterval(tick,1000);
+try{const t=localStorage.getItem(KEY+"-tab"); if(t&&["dash","tgt","syl","tools"].includes(t))openTab(t);}catch(e){}
+initDb();
+</script>
+
+</body></html>
